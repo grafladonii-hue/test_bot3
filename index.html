@@ -1171,7 +1171,7 @@
 
         sortedKeys.forEach(function(id) {
             if (testData[id]) {
-                var titleText = testData[id].title + ' (' + testData[id].questions.length + ' ta savol)';
+                var titleText = testData[id].title + ' (' + (testData[id].question_count || 0) + ' ta savol)';
                 html += '<option value="' + id + '">' + titleText + '</option>';
             }
         });
@@ -1199,8 +1199,24 @@
         }
     }
 
-    function toggleTestAccordion(headerElement) {
-        headerElement.closest('.admin-test-item').classList.toggle('open');
+    async function toggleTestAccordion(headerElement, testId) {
+        var item = headerElement.closest('.admin-test-item');
+        var opening = !item.classList.contains('open');
+        item.classList.toggle('open');
+        if (!opening || Array.isArray(testData[testId].questions)) return;
+        try {
+            var response = await fetch('https://api.demotestlar.uz/api/tests/' + encodeURIComponent(testId));
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            var data = await response.json();
+            testData[testId].questions = data.questions || [];
+            renderAdminTestsList();
+            var items = document.querySelectorAll('#admin-tests-list .admin-test-item');
+            var index = getSortedTestKeys().indexOf(testId);
+            if (items[index]) items[index].classList.add('open');
+        } catch (e) {
+            console.error(e);
+            alert('Savollarni yuklashda xatolik!');
+        }
     }
 
     function renderAdminTestsList() {
@@ -1231,7 +1247,7 @@
             }
 
             html += '<div class="admin-test-item">' +
-                '<div class="admin-test-header" onclick="toggleTestAccordion(this)">' +
+                '<div class="admin-test-header" onclick="toggleTestAccordion(this, \'' + id + '\')">' +
                 '<div><strong>📁 ' + t.title + '</strong><span class="badge" style="margin-left: 8px;">' + (t.questions ? t.questions.length : 0) + ' ta savol</span> ' +
                 (isHidden ? '<span style="color:#e74c3c; font-size:11px; font-weight:bold;">(🔒 Yashirin)</span>' : '<span style="color:#27ae60; font-size:11px; font-weight:bold;">(👁 Ochiq)</span>') +
                 '</div>' +
