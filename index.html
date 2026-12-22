@@ -474,11 +474,13 @@
                 <label style="color:#27ae60;"><b>Yangi test nomini kiriting:</b></label>
                 <input type="text" id="admin-test-title" placeholder="Masalan: 4-Demo test (Kuz 2026)">
                 <label><b>Фанни танланг:</b></label>
-                <select id="admin-test-subject">
+                <select id="admin-test-subject" onchange="toggleNewSubject()">
                     <option value="Rus tili">Rus tili</option>
                     <option value="Boshlang'ich ta'lim">Boshlang'ich ta'lim</option>
                     <option value="Ona tili va adabiyoti">Ona tili va adabiyoti</option>
+                    <option value="__new__">+ Yangi fan qo‘shish</option>
                 </select>
+                <input type="text" id="admin-new-subject" placeholder="Yangi fan nomini kiriting" style="display:none;margin-top:8px;">
             </div>
 
             <label><b>Matn (Ixtiyoriy, matnli savollar uchun):</b></label>
@@ -702,22 +704,32 @@
     }
 
 
+    function toggleNewSubject() {
+        var select = document.getElementById("admin-test-subject");
+        var input = document.getElementById("admin-new-subject");
+        input.style.display = select.value === "__new__" ? "block" : "none";
+    }
+
     function renderSubjectsList() {
         var listEl = document.getElementById("tests-list");
         if (!listEl) return;
 
-        listEl.innerHTML = `
-            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
-                <button data-subject="Rus tili" style="background:#EEF3FF;border:0;border-radius:16px;padding:20px 8px;color:#263B65;">
-                    <div style="font-size:38px;">📚</div><strong>Rus tili</strong>
-                </button>
-                <button data-subject="Boshlang'ich ta'lim" style="background:#EAF8F1;border:0;border-radius:16px;padding:20px 8px;color:#26734D;">
-                    <div style="font-size:38px;">🎓</div><strong>Boshlang'ich ta'lim</strong>
-                </button>
-                <button data-subject="Ona tili va adabiyoti" style="background:#FFF3E8;border:0;border-radius:16px;padding:20px 8px;color:#A45D25;">
-                    <div style="font-size:38px;">✍️</div><strong>Ona tili va adabiyoti</strong>
-                </button>
-            </div>`;
+        var subjects = [...new Set(
+            Object.values(testData).map(t => t.subject || "Rus tili")
+        )];
+
+        var icons = {
+            "Rus tili": "📚",
+            "Boshlang'ich ta'lim": "🎓",
+            "Ona tili va adabiyoti": "✍️"
+        };
+
+        listEl.innerHTML = '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">' +
+            subjects.map(function(subject, i) {
+                var safe = subject.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+                return '<button data-subject="' + safe + '" style="background:#EEF3FF;border:0;border-radius:16px;padding:20px 8px;color:#263B65;">' +
+                    '<div style="font-size:38px;">' + (icons[subject] || '📖') + '</div><strong>' + safe + '</strong></button>';
+            }).join('') + '</div>';
 
         listEl.onclick = function(event) {
             var btn = event.target.closest('[data-subject]');
@@ -1415,7 +1427,7 @@
         var payload = {
             test_id: finalTestId,
             test_title: finalTestTitle,
-            subject: testIdSelect === "new" ? document.getElementById("admin-test-subject").value : (testData[testIdSelect]?.subject || "Rus tili"),
+            subject: testIdSelect === "new" ? (document.getElementById("admin-test-subject").value === "__new__" ? document.getElementById("admin-new-subject").value.trim() : document.getElementById("admin-test-subject").value) : (testData[testIdSelect]?.subject || "Rus tili"),
             reading_text: readingText,
             image_url: imageUrl,
             question: question,
