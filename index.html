@@ -1307,7 +1307,7 @@
 
             html += '<div class="admin-test-item">' +
                 '<div class="admin-test-header" onclick="toggleTestAccordion(this, \'' + id + '\')">' +
-                '<div><strong>📁 ' + t.title + '</strong><span class="badge" style="margin-left: 8px;">' + (t.questions ? t.questions.length : 0) + ' ta savol</span> ' +
+                '<div><strong>📁 ' + '[' + (t.subject || 'Rus tili') + '] ' + t.title + '</strong><span class="badge" style="margin-left: 8px;">' + (t.questions ? t.questions.length : 0) + ' ta savol</span> ' +
                 (isHidden ? '<span style="color:#e74c3c; font-size:11px; font-weight:bold;">(🔒 Yashirin)</span>' : '<span style="color:#27ae60; font-size:11px; font-weight:bold;">(👁 Ochiq)</span>') +
                 '</div>' +
                 '<div class="admin-btn-group" onclick="event.stopPropagation()">' +
