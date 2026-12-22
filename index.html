@@ -473,6 +473,12 @@
             <div id="new-test-title-box" style="display:block; margin-top: 10px;">
                 <label style="color:#27ae60;"><b>Yangi test nomini kiriting:</b></label>
                 <input type="text" id="admin-test-title" placeholder="Masalan: 4-Demo test (Kuz 2026)">
+                <label><b>Фанни танланг:</b></label>
+                <select id="admin-test-subject">
+                    <option value="Rus tili">Rus tili</option>
+                    <option value="Boshlang'ich ta'lim">Boshlang'ich ta'lim</option>
+                    <option value="Ona tili va adabiyoti">Ona tili va adabiyoti</option>
+                </select>
             </div>
 
             <label><b>Matn (Ixtiyoriy, matnli savollar uchun):</b></label>
@@ -586,6 +592,7 @@
     }
 
     var testData = {};
+    var currentSubject = "Rus tili";
     var currentTestQuestions = [];
     var currentQuestionIndex = 0;
     var userAnswers = {};
@@ -716,27 +723,21 @@
             var btn = event.target.closest('[data-subject]');
             if (!btn) return;
 
-            if (btn.dataset.subject === 'Rus tili') {
-                renderTestsList();
+            currentSubject = btn.dataset.subject;
+            renderTestsList();
 
-                var back = document.createElement('button');
-                back.type = 'button';
-                back.className = 'back-to-subjects';
-                back.innerText = '← Fanlarga qaytish';
-                back.style.cssText = 'margin-bottom:12px;padding:10px 15px;border:0;border-radius:10px;background:#EEF3FF;color:#263B65;';
-                listEl.insertBefore(back, listEl.firstChild);
+            var back = document.createElement('button');
+            back.type = 'button';
+            back.className = 'back-to-subjects';
+            back.innerText = '← Fanlarga qaytish';
+            back.style.cssText = 'margin-bottom:12px;padding:10px 15px;border:0;border-radius:10px;background:#EEF3FF;color:#263B65;';
+            listEl.insertBefore(back, listEl.firstChild);
 
-                var oldHandler = listEl.onclick;
-                listEl.onclick = function(e) {
-                    if (e.target.closest('.back-to-subjects')) {
-                        renderSubjectsList();
-                        return;
-                    }
-                    if (oldHandler) oldHandler.call(this, e);
-                };
-            } else {
-                alert('Bu fan uchun testlar hali qo‘shilmagan.');
-            }
+            listEl.onclick = function(e) {
+                if (e.target.closest('.back-to-subjects')) {
+                    renderSubjectsList();
+                }
+            };
         };
     }
 
@@ -751,6 +752,7 @@
             var t = testData[id];
 
             if (!t || hiddenTests[id]) return;
+            if ((t.subject || "Rus tili") !== currentSubject) return;
 
             var title = String(t.title || id);
             var titleLower = title.toLowerCase();
@@ -1413,6 +1415,7 @@
         var payload = {
             test_id: finalTestId,
             test_title: finalTestTitle,
+            subject: testIdSelect === "new" ? document.getElementById("admin-test-subject").value : (testData[testIdSelect]?.subject || "Rus tili"),
             reading_text: readingText,
             image_url: imageUrl,
             question: question,

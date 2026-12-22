@@ -19,7 +19,7 @@ from typing import List, Optional
 
 logging.basicConfig(level=logging.INFO)
 
-TOKEN = "8788215308:AAFge-oUPtzNEvCR38C2kyxsOrR_GQZ6u6c"
+TOKEN = "8788215308:AAFGK4OTUNWF270bbCup4zDjadvX2AsxGM0"
 if not TOKEN:
     raise RuntimeError("BOT_TOKEN топилмади!")
 
@@ -163,7 +163,7 @@ def get_tests():
                 cur.execute("""
                     SELECT id, test_id, reading_text,
                            image_url, question, options,
-                           correct, test_title
+                           correct, test_title, subject
                     FROM questions
                     ORDER BY id
                 """)
@@ -175,7 +175,7 @@ def get_tests():
             (
                 q_id, test_id, reading_text,
                 image_url, question_text,
-                options, correct_opt, test_title
+                options, correct_opt, test_title, subject
             ) = row
 
             t_key = str(test_id)
@@ -183,6 +183,7 @@ def get_tests():
             if t_key not in tests_dict:
                 tests_dict[t_key] = {
                     "title": test_title or f"Demo test ({t_key})",
+                    "subject": subject or "Rus tili",
                     "questions": []
                 }
 
@@ -214,16 +215,102 @@ def get_tests():
             status_code=500
         )
 
+@app.get("/api/test-list")
+def get_test_list():
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT
+                        test_id,
+                        COALESCE(MAX(test_title), 'Demo test') AS title,
+                        COUNT(*) AS question_count,
+                        COALESCE(MAX(subject), 'Rus tili') AS subject
+                    FROM questions
+                    GROUP BY test_id
+                    ORDER BY MIN(id)
+                """)
+                rows = cur.fetchall()
+
+        return {
+            str(row[0]): {
+                "title": row[1],
+                "question_count": row[2],
+                "subject": row[3]
+            }
+            for row in rows
+        }
+
+    except Exception as e:
+        logging.error(f"Тестлар рўйхатини олиш хатоси: {e}")
+        return JSONResponse(
+            {"error": str(e)},
+            status_code=500
+        )
 
 class QuestionModel(BaseModel):
     test_id: str
     test_title: Optional[str] = "Demo test"
+    subject: Optional[str] = "Rus tili"
     reading_text: Optional[str] = ""
     image_url: Optional[str] = ""
     question: str
     options: List[str]
     correct: int
 
+@app.get("/api/tests/{test_id}")
+def get_test_by_id(test_id: str):
+    try:
+        with get_db_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute("""
+                    SELECT id, test_id, reading_text, image_url,
+                           question, options, correct, test_title, subject
+                    FROM questions
+                    WHERE test_id = %s
+                    ORDER BY id
+                """, (test_id,))
+                rows = cur.fetchall()
+
+        if not rows:
+            return JSONResponse(
+                {"error": "Тест топилмади"},
+                status_code=404
+            )
+
+        questions = []
+        for row in rows:
+            (q_id, _, reading_text, image_url,
+             question_text, options, correct_opt, test_title, subject) = row
+
+            if isinstance(options, str):
+                options = json.loads(options)
+
+            questions.append({
+                "id": q_id,
+                "reading_text": reading_text,
+                "readingText": reading_text,
+                "image_url": image_url,
+                "imageUrl": image_url,
+                "question": question_text,
+                "question_text": question_text,
+                "options": options,
+                "correct": correct_opt,
+                "correct_option": correct_opt
+            })
+
+        return {
+            "title": rows[0][7] or f"Demo test ({test_id})",
+            "subject": rows[0][8] or "Rus tili",
+            "questions": questions
+        }
+
+    except Exception as e:
+        logging.error(f"Тестни юклаш хатоси: {e}")
+        return JSONResponse(
+            {"error": str(e)},
+            status_code=500
+        )
 
 @app.post("/api/save")
 async def save_question(q: QuestionModel):
@@ -233,9 +320,9 @@ async def save_question(q: QuestionModel):
                 cur.execute("""
                     INSERT INTO questions (
                         test_id, reading_text, image_url,
-                        question, options, correct, test_title
+                        question, options, correct, test_title, subject
                     )
-                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 """, (
                     q.test_id,
                     q.reading_text,
@@ -243,7 +330,8 @@ async def save_question(q: QuestionModel):
                     q.question,
                     Json(q.options),
                     q.correct,
-                    q.test_title
+                    q.test_title,
+                    q.subject
                 ))
 
         return {
