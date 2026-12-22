@@ -1230,7 +1230,7 @@
 
         sortedKeys.forEach(function(id) {
             if (testData[id]) {
-                var titleText = testData[id].title + ' (' + (testData[id].question_count || 0) + ' ta savol)';
+                var titleText = '[' + (testData[id].subject || 'Rus tili') + '] ' + testData[id].title + ' (' + (testData[id].question_count || 0) + ' ta savol)';
                 html += '<option value="' + id + '">' + titleText + '</option>';
             }
         });
