@@ -745,10 +745,9 @@
             back.style.cssText = 'margin-bottom:12px;padding:10px 15px;border:0;border-radius:10px;background:#EEF3FF;color:#263B65;';
             listEl.insertBefore(back, listEl.firstChild);
 
-            listEl.onclick = function(e) {
-                if (e.target.closest('.back-to-subjects')) {
-                    renderSubjectsList();
-                }
+            back.onclick = function(e) {
+                e.stopPropagation();
+                renderSubjectsList();
             };
         };
     }
