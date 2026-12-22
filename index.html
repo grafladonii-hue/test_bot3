@@ -694,6 +694,52 @@
         });
     }
 
+
+    function renderSubjectsList() {
+        var listEl = document.getElementById("tests-list");
+        if (!listEl) return;
+
+        listEl.innerHTML = `
+            <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;">
+                <button data-subject="Rus tili" style="background:#EEF3FF;border:0;border-radius:16px;padding:20px 8px;color:#263B65;">
+                    <div style="font-size:38px;">📚</div><strong>Rus tili</strong>
+                </button>
+                <button data-subject="Boshlang'ich ta'lim" style="background:#EAF8F1;border:0;border-radius:16px;padding:20px 8px;color:#26734D;">
+                    <div style="font-size:38px;">🎓</div><strong>Boshlang'ich ta'lim</strong>
+                </button>
+                <button data-subject="Ona tili va adabiyoti" style="background:#FFF3E8;border:0;border-radius:16px;padding:20px 8px;color:#A45D25;">
+                    <div style="font-size:38px;">✍️</div><strong>Ona tili va adabiyoti</strong>
+                </button>
+            </div>`;
+
+        listEl.onclick = function(event) {
+            var btn = event.target.closest('[data-subject]');
+            if (!btn) return;
+
+            if (btn.dataset.subject === 'Rus tili') {
+                renderTestsList();
+
+                var back = document.createElement('button');
+                back.type = 'button';
+                back.className = 'back-to-subjects';
+                back.innerText = '← Fanlarga qaytish';
+                back.style.cssText = 'margin-bottom:12px;padding:10px 15px;border:0;border-radius:10px;background:#EEF3FF;color:#263B65;';
+                listEl.insertBefore(back, listEl.firstChild);
+
+                var oldHandler = listEl.onclick;
+                listEl.onclick = function(e) {
+                    if (e.target.closest('.back-to-subjects')) {
+                        renderSubjectsList();
+                        return;
+                    }
+                    if (oldHandler) oldHandler.call(this, e);
+                };
+            } else {
+                alert('Bu fan uchun testlar hali qo‘shilmagan.');
+            }
+        };
+    }
+
     function renderTestsList() {
         var sortedKeys = getSortedTestKeys();
 
@@ -1134,7 +1180,7 @@
             document.getElementById('home-page').classList.add('active');
             document.getElementById('nav-home').classList.add('active');
         } else if (tab === 'tests') {
-            renderTestsList();
+            renderSubjectsList();
             document.getElementById('tests-page').classList.add('active');
             document.getElementById('nav-tests').classList.add('active');
         } else if (tab === 'rating') {
